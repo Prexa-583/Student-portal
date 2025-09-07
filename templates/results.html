@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Results</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-dark shadow-sm">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <a class="navbar-brand" href="#">
+        <i class="fas fa-graduation-cap me-2"></i> Student Portal
+      </a>
+      <div class="dropdown">
+        <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          {% if request.user.profile_photo %}
+            <img src="{{ request.user.profile_photo.url }}" alt="Profile Photo" class="rounded-circle" width="30" height="30">
+          {% else %}
+            <span class="badge bg-primary rounded-circle p-2">{{ request.user.username|slice:":1"|upper }}</span>
+          {% endif %}
+          <span class="ms-2">{{ request.user.username }}</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+          <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'logout_user' %}"><i class="fas fa-sign-out-alt me-2"></i> Sign Out</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Layout -->
+  <div class="container-fluid">
+    <div class="row">
+      <!-- Sidebar -->
+      <div class="col-md-3 col-lg-2 bg-light p-3">
+        {% include 'sidebar.html' %}
+      </div>
+
+      <!-- Content -->
+      <div class="col-md-9 col-lg-10 p-4">
+        <div class="card shadow">
+          <div class="card-body">
+            <h2 class="h4 text-center mb-3">Student Results</h2>
+            <hr>
+
+            <!-- Messages -->
+            {% if messages %}
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+
+            <!-- Result Form (Admin Only) -->
+            {% if user.is_superuser %}
+              <div class="mb-4">
+                <h5>Upload Result</h5>
+                <form method="post" novalidate>
+                  {% csrf_token %}
+                  {{ form.as_p }}
+                  <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-upload me-2"></i>Submit
+                  </button>
+                </form>
+              </div>
+            {% endif %}
+
+            <!-- Results Table -->
+            <div class="table-responsive">
+              <table class="table table-bordered table-striped table-hover align-middle">
+                <thead class="table-dark">
+                  <tr>
+                    <th>Enrollment Number</th>
+                    <th>Username</th>
+                    <th>Total Marks</th>
+                    <th>Grade</th>
+                    <th>Semester Marks</th>
+                    <th>Courses</th>
+                    <th>Marks Distribution</th>
+                    {% if user.is_superuser %}
+                      <th>Action</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for result in result %}
+                  <tr>
+                    <td>{{ result.student.enrollmentno|default:"N/A" }}</td>
+                    <td>{{ result.student.user.username|default:"N/A" }}</td>
+                    <td>{{ result.total_marks|default:"N/A" }}</td>
+                    <td>{{ result.grade|default:"N/A" }}</td>
+                    <td>{{ result.semester_marks|default:"N/A" }}</td>
+                    <td>{{ result.subjects|default:"N/A" }}</td>
+                    <td>
+                      <canvas id="pieChart-{{ result.student.enrollmentno|slugify }}-{{ forloop.counter }}" width="100" height="100"></canvas>
+                    </td>
+                    {% if user.is_superuser %}
+                    <td>
+                      <form method="post" action="{% url 'delete_result' result.id %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete this result?');">
+                          <i class="fas fa-trash me-1"></i>Delete
+                        </button>
+                      </form>
+                    </td>
+                    {% endif %}
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="{% if user.is_superuser %}8{% else %}7{% endif %}" class="text-center text-muted">
+                      <i class="fas fa-info-circle me-2"></i>No results available.
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Chart.js Initialization -->
+  <script>
+    const results = [
+      {% for result in result %}
+        {
+          enrollmentno: "{{ result.student.enrollmentno|slugify }}-{{ forloop.counter }}",
+          semester_marks: "{{ result.semester_marks|default:'0,0,0' }}".split(',')
+            .map(s => parseFloat(s.trim()) || 0),
+          courses: ["Java", "C++", "Python"]
+        }{% if not forloop.last %},{% endif %}
+      {% endfor %}
+    ];
+
+    results.forEach(result => {
+      const canvas = document.getElementById(`pieChart-${result.enrollmentno}`);
+      if (canvas) {
+        new Chart(canvas.getContext('2d'), {
+          type: 'pie',
+          data: {
+            labels: result.courses,
+            datasets: [{
+              data: result.semester_marks,
+              backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56'],
+              borderColor: '#fff',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    return `${context.label}: ${context.raw} marks`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>

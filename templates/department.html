@@ -1,0 +1,307 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Department Management</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+
+  <style>
+    @keyframes animatedGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(-45deg, #42a5f5, #478ed1, #5c6bc0, #26c6da);
+      background-size: 400% 400%;
+      animation: animatedGradient 15s ease infinite;
+      margin: 0;
+      color: #333;
+    }
+
+    .main-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 250px;
+      background-color: #1a237e;
+      color: white;
+      padding: 1rem;
+      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .content {
+      flex-grow: 1;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .department-card, .form-container {
+      background-color: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 2.5rem;
+      border-radius: 20px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+      max-width: 1000px;
+      width: 100%;
+      margin-bottom: 1.5rem;
+      transition: transform 0.3s ease;
+    }
+
+    .department-card:hover, .form-container:hover {
+      transform: translateY(-5px);
+    }
+
+    h1, h4 {
+      font-weight: 700;
+      color: #0d47a1;
+      text-align: center;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+    }
+
+    h4 {
+      font-size: 2rem;
+    }
+
+    hr {
+      border-top: 4px solid #74C0FC;
+      width: 120px;
+      margin: 1rem auto 2rem auto;
+      border-radius: 5px;
+    }
+
+    .table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .table th, .table td {
+      padding: 15px;
+      text-align: center;
+      border-bottom: 1px solid #e0e0e0;
+    }
+
+    .table th {
+      background-color: #0d47a1;
+      color: white;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+    }
+
+    .table td {
+      background-color: #ffffff;
+      color: #333;
+      font-size: 0.95rem;
+    }
+
+    .table tr {
+      transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .table tr:hover {
+      background-color: #e3f2fd;
+      transform: scale(1.01);
+    }
+
+    .action-btn {
+      background-color: #0d47a1;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background-color: #1565c0;
+      transform: translateY(-2px);
+    }
+
+    .form-container {
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+
+    .form-control, .form-select {
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .btn-primary {
+      background-color: #0d47a1;
+      border-color: #0d47a1;
+      padding: 10px 20px;
+      border-radius: 8px;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #1565c0;
+      transform: translateY(-2px);
+    }
+
+    .alert {
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+    }
+
+    .navbar {
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .dropdown-menu {
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+    }
+
+    .dropdown-item:hover {
+      background-color: #e3f2fd;
+    }
+
+    .empty-message {
+      font-size: 1.1rem;
+      color: #666;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      .content {
+        padding: 1rem;
+      }
+      .department-card, .form-container {
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+      <a class="navbar-brand" href="#">
+        <i class="fas fa-graduation-cap me-2"></i>Student Portal
+      </a>
+      <div class="dropdown">
+        <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fa-regular fa-circle-user me-1"></i> Profile
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+          <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user me-2"></i>Profile</a></li>
+          <li><a class="dropdown-item" href="{% url 'logout_user' %}"><i class="fas fa-sign-out-alt me-2"></i>Sign Out</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content with Sidebar -->
+  <div class="main-layout">
+    <div class="sidebar">
+      {% include 'sidebar.html' %}
+    </div>
+    <div class="content">
+      <div class="department-card">
+        <h1>Department Management</h1>
+        <hr />
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        {% if user.is_staff %}
+        <div class="form-container">
+          <h4>Add Department</h4>
+          <hr />
+          <form method="post" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="id_name" class="form-label">Department Name</label>
+              <input type="text" name="name" class="form-control" placeholder="e.g., Computer Science" required>
+            </div>
+            <div class="mb-3">
+              <label for="id_head" class="form-label">Department Head</label>
+              <input type="text" name="head" class="form-control" placeholder="e.g., Dr. John Smith" required>
+            </div>
+            <div class="mb-3">
+              <label for="id_student_count" class="form-label">Number of Students</label>
+              <input type="number" name="student_count" class="form-control" placeholder="e.g., 100" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Department</button>
+          </form>
+        </div>
+        {% endif %}
+
+        <div class="table-container">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Department ID</th>
+                <th>Name</th>
+                <th>Head</th>
+                <th>Student Count</th>
+                {% if user.is_staff %}
+                <th>Action</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for department in departments %}
+              <tr>
+                <td>{{ department.id|default:"N/A" }}</td>
+                <td>{{ department.name|default:"N/A" }}</td>
+                <td>{{ department.head|default:"N/A" }}</td>
+                <td>{{ department.student_count|default:"N/A" }}</td>
+                {% if user.is_staff %}
+                <td>
+                  <a href="{% url 'department_detail' department.id %}" class="action-btn">
+                    <i class="fas fa-eye me-1"></i>View
+                  </a>
+                </td>
+                {% endif %}
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="{% if user.is_staff %}5{% else %}4{% endif %}" class="empty-message">
+                  <i class="fas fa-info-circle me-2"></i>No departments available.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

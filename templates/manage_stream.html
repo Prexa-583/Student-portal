@@ -1,0 +1,184 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manage Stream & Courses</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-graduation-cap me-2"></i>Student Portal
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    {% if request.user.student.profile_photo %}
+                        <img src="{{ request.user.student.profile_photo.url }}" alt="Profile Photo" class="rounded-circle" width="30" height="30">
+                    {% else %}
+                        <span class="badge bg-primary rounded-circle p-2">{{ request.user.username|slice:":1"|upper }}</span>
+                    {% endif %}
+                    <span class="ms-2">{{ request.user.username }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="{% url 'logout_user' %}"><i class="fas fa-sign-out-alt me-2"></i>Sign Out</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <!-- Main Content with Sidebar -->
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-3 col-lg-2 bg-light p-3">
+                {% include 'sidebar.html' %}
+            </div>
+            <div class="col-md-9 col-lg-10 p-4">
+                <h2 class="text-center">Manage Stream & Courses</h2>
+                <hr />
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                {% if user.is_superuser %}
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h4>Stream & Course Statistics</h4>
+                            <p><strong>Total Streams:</strong> {{ streams|length }}</p>
+                            <p><strong>Total Courses:</strong> {{ courses|length }}</p>
+                        </div>
+                    </div>
+                    <!-- Add Stream Form -->
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h4>Add Stream</h4>
+                            <form method="POST">
+                                {% csrf_token %}
+                                <input type="hidden" name="form_type" value="stream_add">
+                                {{ stream_form.as_p }}
+                                <button type="submit" class="btn btn-primary">Add Stream</button>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- Stream Selection -->
+                    {% if streams %}
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h4>Select Stream</h4>
+                                <form method="POST">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="form_type" value="stream_select">
+                                    {{ stream_select_form.as_p }}
+                                    <button type="submit" class="btn btn-primary">Load Stream</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endif %}
+                    <!-- Stream Details and Courses -->
+                    {% if stream %}
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h4>Stream: {{ stream.name }}</h4>
+                                <!-- Delete Stream -->
+                                <a href="{% url 'delete_stream' stream.id %}" class="btn btn-danger btn-sm mt-2"
+                                   onclick="return confirm('Are you sure you want to delete this stream?');">
+                                    <i class="fas fa-trash"></i> Delete Stream
+                                </a>
+                                <hr />
+                                <!-- Add Course Form -->
+                                <h5>Add Course</h5>
+                                <form method="POST">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="form_type" value="course">
+                                    <input type="hidden" name="stream_id" value="{{ stream.id }}">
+                                    {{ course_form.as_p }}
+                                    <button type="submit" class="btn btn-primary">Add Course</button>
+                                </form>
+                                <!-- Course List -->
+                                {% if courses %}
+                                    <div class="mb-3">
+                                        <input type="text" id="searchInput" class="form-control" placeholder="Search by course name...">
+                                    </div>
+                                    <table class="table table-bordered" id="courseTable">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>Course Name</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="courseTableBody">
+                                            {% for course in courses %}
+                                                <tr>
+                                                    <td>{{ course.name|default:"N/A" }}</td>
+                                                    <td>
+                                                        <a href="{% url 'delete_course' course.id %}"
+                                                           class="btn btn-danger btn-sm"
+                                                           onclick="return confirm('Are you sure you want to delete this course?');">
+                                                            <i class="fas fa-trash"></i> Delete
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            {% empty %}
+                                                <tr>
+                                                    <td colspan="2" class="text-center text-muted">
+                                                        <i class="fas fa-info-circle me-2"></i>No courses added yet.
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="text-muted">
+                                <i class="fas fa-info-circle me-2"></i>You do not have permission to manage streams and courses.
+                            </p>
+                        </div>
+                    </div>
+                {% endif %}
+                <!-- No Stream Selected Message -->
+                {% if not stream and not error_message and user.is_superuser %}
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="text-muted">
+                                <i class="fas fa-info-circle me-2"></i>No stream selected. Please select a stream above or add one.
+                            </p>
+                        </div>
+                    </div>
+                {% endif %}
+                <div class="mt-3">
+                    <a href="{% url 'manage_department' %}" class="btn btn-link">Back to Department Management</a>
+                    <a href="{% url 'dashboard' %}" class="btn btn-link">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Search functionality
+        document.getElementById('searchInput')?.addEventListener('input', function() {
+            const searchValue = this.value.toLowerCase();
+            document.querySelectorAll('#courseTableBody tr').forEach(row => {
+                const nameCell = row.cells[0]?.textContent.toLowerCase() || '';
+                row.style.display = nameCell.includes(searchValue) ? '' : 'none';
+            });
+        });
+    </script>
+</body>
+</html>

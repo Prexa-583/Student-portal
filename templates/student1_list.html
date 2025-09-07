@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .profile-pic {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 3px solid #0d6efd;
+    }
+  </style>
+</head>
+<body class="bg-light">
+
+<div class="container mt-4">
+  <div class="card shadow p-4">
+    <div class="text-center">
+      {% if user.profile_photo %}
+        <img src="{{ user.profile_photo.url }}" alt="Profile Photo" class="profile-pic">
+      {% else %}
+        <img src="{% static 'default-avatar.png' %}" alt="Profile Photo" class="profile-pic">
+      {% endif %}
+      <h3 class="mt-2">{{ user.username }}</h3>
+    </div>
+    <hr>
+
+    <!-- Profile Form -->
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+
+      <div id="profile-view">
+        <p><b>Serial Number:</b> {{ student.srno }}</p>
+        <p><b>Enrollment Number:</b> {{ student.enrollmentno }}</p>
+        <p><b>Username:</b> {{ user.username }}</p>
+        <p><b>First Name:</b> {{ user.first_name }}</p>
+        <p><b>Last Name:</b> {{ user.last_name }}</p>
+        <p><b>Email:</b> {{ user.email }}</p>
+        <p><b>Contact Number:</b> {{ student.contactno|default:"N/A" }}</p>
+        <p><b>Age:</b> {{ student.age|default:"N/A" }}</p>
+        <p><b>Address:</b> {{ student.address|default:"N/A" }}</p>
+        <p><b>Course 1:</b> {{ student.course1|default:"-" }}</p>
+        <p><b>Course 2:</b> {{ student.course2|default:"-" }}</p>
+        <p><b>Course 3:</b> {{ student.course3|default:"-" }}</p>
+      </div>
+
+      <!-- Edit Mode -->
+      <div id="profile-edit" style="display:none;">
+        <div class="mb-2">
+          <label class="form-label">First Name</label>
+          <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Last Name</label>
+          <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" value="{{ user.email }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Contact Number</label>
+          <input type="text" name="contactno" class="form-control" value="{{ student.contactno }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Age</label>
+          <input type="number" name="age" class="form-control" value="{{ student.age }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Address</label>
+          <textarea name="address" class="form-control">{{ student.address }}</textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Course 1</label>
+          <input type="text" name="course1" class="form-control" value="{{ student.course1 }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Course 2</label>
+          <input type="text" name="course2" class="form-control" value="{{ student.course2 }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Course 3</label>
+          <input type="text" name="course3" class="form-control" value="{{ student.course3 }}">
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Profile Photo</label>
+          <input type="file" name="profile_photo" class="form-control">
+        </div>
+      </div>
+
+      <div class="text-center mt-3">
+        <button type="button" class="btn btn-warning" id="editBtn">Edit Profile</button>
+        <button type="submit" class="btn btn-success" id="saveBtn" style="display:none;">Save Changes</button>
+        <button type="button" class="btn btn-secondary" id="cancelBtn" style="display:none;">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  const editBtn = document.getElementById("editBtn");
+  const saveBtn = document.getElementById("saveBtn");
+  const cancelBtn = document.getElementById("cancelBtn");
+  const viewDiv = document.getElementById("profile-view");
+  const editDiv = document.getElementById("profile-edit");
+
+  editBtn.addEventListener("click", () => {
+    viewDiv.style.display = "none";
+    editDiv.style.display = "block";
+    editBtn.style.display = "none";
+    saveBtn.style.display = "inline-block";
+    cancelBtn.style.display = "inline-block";
+  });
+
+  cancelBtn.addEventListener("click", () => {
+    viewDiv.style.display = "block";
+    editDiv.style.display = "none";
+    editBtn.style.display = "inline-block";
+    saveBtn.style.display = "none";
+    cancelBtn.style.display = "none";
+  });
+</script>
+
+</body>
+</html>

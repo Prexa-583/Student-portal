@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>User Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid d-flex justify-content-between align-items-center">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-graduation-cap me-2"></i>Student Portal
+            </a>
+            <div class="dropdown">
+                <button class="btn btn-dark dropdown-toggle" type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    {% if request.user.profile_photo %}
+                        <img src="{{ request.user.profile_photo.url }}" alt="Profile Photo" width="30" height="30" class="rounded-circle">
+                    {% else %}
+                        <span class="badge bg-primary rounded-circle p-2">{{ request.user.username|slice:":1"|upper }}</span>
+                    {% endif %}
+                    <span class="ms-2">{{ request.user.username }}</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileDropdown">
+                    <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user me-2"></i>Profile</a></li>
+                    <li><a class="dropdown-item" href="{% url 'logout_user' %}"><i class="fas fa-sign-out-alt me-2"></i>Sign Out</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <!-- Main Layout -->
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 col-lg-2 bg-light p-3">
+                {% include 'sidebar.html' %}
+            </div>
+            <!-- Content -->
+            <div class="col-md-9 col-lg-10 p-4">
+                <div class="row">
+                    <!-- Dashboard Info -->
+                    <div class="col-12 col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h2 class="h4">Welcome to Your Dashboard</h2>
+                                <hr />
+                                <p><strong>Username:</strong> {{ request.user.username }}</p>
+                                <p><strong>Email:</strong> {{ request.user.email }}</p>
+                                <p><strong>First Name:</strong> {{ request.user.first_name }}</p>
+                                <p><strong>Last Name:</strong> {{ request.user.last_name }}</p>
+                                <div class="alert alert-info mt-3">
+                                    This is a protected dashboard page. You must be logged in to access it.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Chart (Visible only to non-superusers) or Register Student Form (Visible only to superusers) -->
+                    {% if not user.is_superuser %}
+                    <div class="col-12 col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h3 class="h5">Grades Distribution</h3>
+                                <hr />
+                                <canvas id="gradesPieChart" width="250" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    {% elif user.is_superuser %}
+                    <div class="col-12 col-md-4 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h3 class="h5">Register Student</h3>
+                                <hr />
+                                <form method="post" novalidate>
+                                    {% csrf_token %}
+                                    <div class="mb-3">
+                                        <label for="id_username" class="form-label">Username</label>
+                                        <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_email" class="form-label">Email</label>
+                                        <input type="email" name="email" class="form-control" placeholder="Enter email" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_first_name" class="form-label">First Name</label>
+                                        <input type="text" name="first_name" class="form-control" placeholder="Enter first name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_last_name" class="form-label">Last Name</label>
+                                        <input type="text" name="last_name" class="form-control" placeholder="Enter last name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_password" class="form-label">Password</label>
+                                        <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Register Student</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="row">
+                    <!-- Highlights -->
+                    <div class="col-12 col-md-6 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h3 class="h5"><i class="fas fa-star text-warning me-2"></i>Highlights</h3>
+                                <hr />
+                                <p><strong>Course Progress</strong></p>
+                                <div class="progress mb-3">
+                                    <div class="progress-bar bg-info" role="progressbar" style="width: 75%;">75%</div>
+                                </div>
+                                <p><strong>Quick Links</strong></p>
+                                <ul class="list-unstyled">
+                                    {% if request.user.student and request.user.student.srno %}
+                                        <li><a href="{% url 'student_results' request.user.student.srno %}" class="text-decoration-none"><i class="fas fa-book me-2"></i>View Grades</a></li>
+                                    {% endif %}
+                                    <li><a href="{% url 'profile' %}" class="text-decoration-none"><i class="fas fa-user me-2"></i>Update Profile</a></li>
+                                    <li><a class="dropdown-item" href="{% url 'logout_user' %}"><i class="fas fa-sign-out-alt me-2"></i>Sign Out</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Student List (Only for Superuser) -->
+                    {% if user.is_superuser %}
+                        <div class="col-12 col-md-6 mb-3">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h3 class="h5">Registered Students</h3>
+                                    <hr />
+                                    <div class="table-responsive">
+                                        <table class="table table-striped table-hover">
+                                            <thead class="table-dark">
+                                                <tr>
+                                                    <th>Serial No.</th>
+                                                    <th>Enrollment No.</th>
+                                                    <th>Username</th>
+                                                    <th>First Name</th>
+                                                    <th>Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for student in students %}
+                                                    <tr>
+                                                        <td>{{ student.srno }}</td>
+                                                        <td>{{ student.enrollmentno }}</td>
+                                                        <td>{{ student.user.username }}</td>
+                                                        <td>{{ student.first_name }}</td>
+                                                        <td>
+                                                            <a href="{% url 'student_detail' student.srno %}" class="btn btn-sm btn-primary">
+                                                                <i class="fas fa-eye me-1"></i>View
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                {% empty %}
+                                                    <tr>
+                                                        <td colspan="5" class="text-center text-muted">No students registered.</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart Script (Visible only to non-superusers) -->
+    {% if not user.is_superuser %}
+    <script>
+        const ctx = document.getElementById('gradesPieChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: ['A', 'B', 'C', 'D', 'F'],
+                datasets: [{
+                    data: [30, 25, 20, 15, 10],
+                    backgroundColor: [
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(54, 162, 235, 0.7)',
+                        'rgba(255, 206, 86, 0.7)',
+                        'rgba(255, 99, 132, 0.7)',
+                        'rgba(153, 102, 255, 0.7)'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'top' },
+                    title: { display: true, text: 'Student Grades Distribution' }
+                }
+            }
+        });
+    </script>
+    {% endif %}
+</body>
+</html>
